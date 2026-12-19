@@ -1388,7 +1388,15 @@ def build_hub(repo: Path, sites_dir: Path | None = None, dry=False):
     regions = json.loads(regions_file.read_text(encoding="utf-8"))["regions"]
     src = (repo / "index.html").read_text(encoding="utf-8")
     m = re.search(r"<title>(.*?)</title>", src, re.S)
-    label = re.split(r"\s+[—–|]\s+", re.sub(r"\s+", " ", m.group(1)).strip())[0].strip()
+    _title = re.sub(r"\s+", " ", m.group(1)).strip()
+    # 2026-12-20: title 키워드 튜닝("경남 심야약국·… 통합생활정보 | 경남 통합생활정보") 이후에도 허브 라벨이
+    #           "경남 통합생활정보"가 되도록 '|' 뒤 표기를 우선 사용
+    _parts = [x.strip() for x in _title.split("|") if x.strip()]
+    label = _parts[-1] if len(_parts) > 1 else _parts[0]
+    for kw in (" 심야약국", " 야간약국"):
+        if kw in label:
+            label = label.split(kw)[0].strip()
+            break
     base = f"https://seosan-info.github.io/{repo.name}/" if repo.name != "seosan-info.github.io" else "https://seosan-info.github.io/"
     path = "guide/"
     tot = Counter()
